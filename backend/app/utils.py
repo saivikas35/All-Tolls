@@ -73,21 +73,21 @@ def clean_param(val, default=None, cast_type=None):
             val = default
     return val
 
+import time
 
 def cleanup_old_uploads(max_age_hours: float = 1.0) -> int:
-    """Remove files in UPLOAD_DIR older than max_age_hours."""
-    import time
+    """Clean up files in UPLOAD_DIR older than max_age_hours. Returns count of removed files."""
     if not os.path.exists(UPLOAD_DIR):
         return 0
     now = time.time()
-    cutoff = now - (max_age_hours * 3600)
+    max_age_sec = max_age_hours * 3600
     removed_count = 0
     for filename in os.listdir(UPLOAD_DIR):
         file_path = os.path.join(UPLOAD_DIR, filename)
         if os.path.isfile(file_path):
             try:
-                file_mtime = os.path.getmtime(file_path)
-                if file_mtime < cutoff:
+                file_age = now - os.path.getmtime(file_path)
+                if file_age > max_age_sec:
                     os.remove(file_path)
                     removed_count += 1
             except Exception:
@@ -95,3 +95,26 @@ def cleanup_old_uploads(max_age_hours: float = 1.0) -> int:
     return removed_count
 
 
+def generate_download_url(filename: str) -> str:
+    """Generate a clean /api/download/<filename> URL."""
+    clean_fn = os.path.basename(filename)
+    return f"/api/download/{clean_fn}"
+
+
+def validate_output_file(file_path: str, expected_ext: Optional[str] = None) -> bool:
+    """
+    Validate that the output file exists, is non-empty, and optionally has the expected extension.
+    Raises HTTPException 500 if validation fails.
+    """
+    if not os.path.exists(file_path):
+        raise HTTPException(status_code=500, detail="Generated output file was not found.")
+    if os.path.getsize(file_path) <= 0:
+        raise HTTPException(status_code=500, detail="Generated output file is empty.")
+    if expected_ext:
+        actual_ext = os.path.splitext(file_path)[1].lower()
+        if actual_ext != expected_ext.lower():
+            raise HTTPException(
+                status_code=500,
+                detail=f"Generated file extension mismatch: expected {expected_ext}, got {actual_ext}"
+            )
+    return True

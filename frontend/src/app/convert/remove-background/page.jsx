@@ -4,6 +4,7 @@ import React, { useCallback, useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Head from "next/head";
 import { loadGooglePicker, openGoogleDrivePicker } from "@/lib/googleDrivePicker";
+import { downloadFile } from "@/lib/downloadFile";
 
 const DROPBOX_APP_KEY = "2t2su51ec3xgf1u";
 
@@ -345,9 +346,9 @@ export default function RemoveBackgroundPage() {
                             <img src={`${API_BASE}${downloadUrl}`} alt="Processed output" className="max-h-72 object-contain rounded-lg" />
                         </div>
 
-                        <a href={`${API_BASE}${downloadUrl}`} download className="w-full py-4 bg-green-600 hover:bg-green-700 text-white text-lg rounded-xl font-bold shadow transition flex items-center justify-center gap-2 mb-4">
+                        <button onClick={() => downloadFile(downloadUrl, bgMode === "transparent" ? "AllTools_No_Background.png" : "AllTools_Edited_Background.jpg")} className="w-full py-4 bg-green-600 hover:bg-green-700 text-white text-lg rounded-xl font-bold shadow transition flex items-center justify-center gap-2 mb-4 cursor-pointer">
                             Download Image
-                        </a>
+                        </button>
 
                         <div className="flex gap-4 w-full">
                             <button onClick={() => { setStep("upload"); setFile(null); }} className="flex-1 py-3 text-gray-600 font-semibold rounded-xl hover:bg-gray-100 transition border">Process Another</button>

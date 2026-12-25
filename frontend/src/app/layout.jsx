@@ -1,5 +1,5 @@
 import "../styles/globals.css";
-import Navbar from "@/components/Navbar";
+import NavbarWrapper from "@/components/NavbarWrapper";
 import Footer from "@/components/Footer";
 import Script from "next/script";
 
@@ -34,7 +34,7 @@ export default function RootLayout({ children }) {
       </head>
 
       <body className="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
-        <Navbar />
+        <NavbarWrapper />
         <main className="flex-1">{children}</main>
         <Footer />
       </body>

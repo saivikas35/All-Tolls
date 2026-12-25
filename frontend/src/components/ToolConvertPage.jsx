@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { loadGooglePicker, openGoogleDrivePicker } from "@/lib/googleDrivePicker";
+import { downloadFile } from "@/lib/downloadFile";
 
 const DROPBOX_APP_KEY = "2t2su51ec3xgf1u";
 let API_BASE = process.env.NEXT_PUBLIC_API_BASE || "";
@@ -28,11 +29,17 @@ export default function ToolConvertPage() {
   const [pageInput, setPageInput] = useState("");
   const [status, setStatus] = useState("idle");
   const [downloadUrl, setDownloadUrl] = useState("");
+  const [downloadFilename, setDownloadFilename] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [conversionNote, setConversionNote] = useState("");
   const [compressionQuality, setCompressionQuality] = useState(75);
   const [dropboxReady, setDropboxReady] = useState(false);
   const [progress, setProgress] = useState(0);
+
+  const [watermarkText, setWatermarkText] = useState("CONFIDENTIAL");
+  const [watermarkOpacity, setWatermarkOpacity] = useState(0.3);
+  const [pageNumPosition, setPageNumPosition] = useState("bottom-center");
+  const [pageNumStyle, setPageNumStyle] = useState("Page {page} of {total}");
 
   const fileInputRef = useRef(null);
 
@@ -60,6 +67,7 @@ export default function ToolConvertPage() {
     setSourceUrl("");
     setStatus("idle");
     setDownloadUrl("");
+    setDownloadFilename("");
     setErrorMsg("");
     setPageInput("");
     setConversionNote("");
@@ -177,6 +185,16 @@ export default function ToolConvertPage() {
         formData.append("quality", compressionQuality.toString());
       }
 
+      if (toolId === "pdf-watermark") {
+        formData.append("text", watermarkText);
+        formData.append("opacity", watermarkOpacity.toString());
+      }
+
+      if (toolId === "pdf-page-numbers") {
+        formData.append("position", pageNumPosition);
+        formData.append("style", pageNumStyle);
+      }
+
       const res = await fetch(`${API_BASE}/api/convert/${toolId}`, {
         method: "POST",
         body: formData,
@@ -196,8 +214,25 @@ export default function ToolConvertPage() {
 
       const data = JSON.parse(text);
       setProgress(100);
-      const relativeUrl = data.downloadUrl.startsWith('/api/') ? data.downloadUrl : data.downloadUrl.replace('/uploads/', '/api/download/');
-      setDownloadUrl(relativeUrl);
+
+      // Build download URL: ensure path routes via /api/download/
+      let rawUrl = data.downloadUrl || "";
+      rawUrl = rawUrl.replace(/^https?:\/\/[^/]+/, "");
+      const proxyUrl = rawUrl.startsWith("/api/download/") ? rawUrl
+        : rawUrl.replace("/uploads/", "/api/download/");
+
+      // Derive a human-readable filename from the server path
+      const serverFilename = proxyUrl.split("/").pop() || "download";
+      // Extract extension
+      const ext = serverFilename.includes(".") ? "." + serverFilename.split(".").pop() : "";
+      // Build friendly name: prefer original uploaded file name, fall back to toolId
+      const baseInputName = files[0]
+        ? files[0].name.replace(/\.[^/.]+$/, "") // strip extension from original
+        : toolId;
+      const friendlyFilename = `${baseInputName}_AllTools${ext}`;
+
+      setDownloadUrl(proxyUrl);
+      setDownloadFilename(friendlyFilename);
       if (data.note) setConversionNote(data.note);
 
       // Brief delay so the user sees 100% before it flips to 'ready'
@@ -461,6 +496,78 @@ export default function ToolConvertPage() {
           </div>
         )}
 
+        {/* ── PDF Watermark Options ── */}
+        {toolId === "pdf-watermark" && (
+          <div className="mt-6 p-5 border border-purple-200 bg-purple-50/50 rounded-2xl">
+            <h4 className="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
+              <span>💧</span> Watermark Configuration
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Watermark Text</label>
+                <input
+                  type="text"
+                  value={watermarkText}
+                  onChange={(e) => setWatermarkText(e.target.value)}
+                  placeholder="CONFIDENTIAL"
+                  className="w-full border rounded-xl px-3 py-2 text-sm bg-white border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-400"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-xs font-medium text-gray-600">Opacity</label>
+                  <span className="text-xs font-bold text-purple-600">{Math.round(watermarkOpacity * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0.1"
+                  max="1.0"
+                  step="0.05"
+                  value={watermarkOpacity}
+                  onChange={(e) => setWatermarkOpacity(Number(e.target.value))}
+                  className="w-full accent-purple-600 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer mt-1"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── PDF Page Numbers Options ── */}
+        {toolId === "pdf-page-numbers" && (
+          <div className="mt-6 p-5 border border-blue-200 bg-blue-50/50 rounded-2xl">
+            <h4 className="text-sm font-semibold text-gray-800 mb-3 flex items-center gap-2">
+              <span>🔢</span> Page Numbers Configuration
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Number Position</label>
+                <select
+                  value={pageNumPosition}
+                  onChange={(e) => setPageNumPosition(e.target.value)}
+                  className="w-full border rounded-xl px-3 py-2 text-sm bg-white border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                >
+                  <option value="bottom-center">Bottom Center</option>
+                  <option value="bottom-right">Bottom Right</option>
+                  <option value="top-right">Top Right</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Format Style</label>
+                <select
+                  value={pageNumStyle}
+                  onChange={(e) => setPageNumStyle(e.target.value)}
+                  className="w-full border rounded-xl px-3 py-2 text-sm bg-white border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                >
+                  <option value="Page {page} of {total}">Page X of Y</option>
+                  <option value="{page} / {total}">X / Y</option>
+                  <option value="Page {page}">Page X</option>
+                  <option value="{page}">X (Number only)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ── Page input for split / remove-pages ── */}
         {needsPageInput && (
           <div className="mt-5">
@@ -504,13 +611,16 @@ export default function ToolConvertPage() {
                 ℹ️ {conversionNote}
               </div>
             )}
-            <a
-              href={downloadUrl}
-              download={downloadUrl.split('/').pop() || "converted_file"}
+            {/* Use blob download so the filename is always respected (plain <a download> is
+                ignored by browsers for cross-origin URLs). downloadFile() fetches the file,
+                creates a same-origin Blob URL, and triggers the save dialog with the
+                correct original filename. */}
+            <button
+              onClick={() => downloadFile(downloadUrl, downloadFilename)}
               className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition font-semibold cursor-pointer shadow-md"
             >
               ⬇️ Download Converted File
-            </a>
+            </button>
           </div>
         )}
 
