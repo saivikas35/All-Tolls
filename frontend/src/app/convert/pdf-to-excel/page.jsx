@@ -132,6 +132,7 @@ export default function PDFToExcelPage() {
             });
 
             clearInterval(progressInterval);
+            const text = await res.text();
             if (!res.ok) {
                 let detail = "Failed to convert PDF.";
                 try {

@@ -3,7 +3,6 @@ HTML → PDF conversion using Playwright.
 Provides a modern headless chromium engine for 100% accurate rendering.
 """
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
-from playwright.sync_api import sync_playwright
 import os
 import uuid
 from typing import Optional
@@ -31,6 +30,7 @@ def html_to_pdf(
     out_path = os.path.join(UPLOAD_DIR, out_name)
 
     try:
+        from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             page = browser.new_page()
@@ -39,8 +39,10 @@ def html_to_pdf(
                 # Render raw HTML string
                 page.set_content(html_content, wait_until="load")
             elif url and not (file and file.filename):
-                # Render external URL
-                page.goto(url, wait_until="networkidle")
+                # Validate external URL before headless browser navigation (SSRF guard)
+                from app.security import validate_public_url
+                safe_url, _, _, _ = validate_public_url(url)
+                page.goto(safe_url, wait_until="networkidle")
             else:
                 # Render uploaded HTML file
                 in_path = get_file_or_url(file, url, suffix=".html")

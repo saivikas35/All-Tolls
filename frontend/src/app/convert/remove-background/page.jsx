@@ -32,6 +32,10 @@ export default function RemoveBackgroundPage() {
 
     // Tool specific options
     const [bgColor, setBgColor] = useState(""); // empty means transparent
+    const [bgMode, setBgMode] = useState("transparent"); // transparent | color | image
+    const [bgImageFile, setBgImageFile] = useState(null);
+    const [rembgModel, setRembgModel] = useState("u2net");
+    const [alphaMatting, setAlphaMatting] = useState(false);
 
     const fileInputRef = useRef(null);
 
@@ -131,8 +135,12 @@ export default function RemoveBackgroundPage() {
             const formData = new FormData();
             if (file) formData.append("file", file);
             else if (sourceUrl) formData.append("url", sourceUrl);
-            if (bgColor) {
+            formData.append("model", rembgModel);
+            formData.append("alpha_matting", String(alphaMatting));
+            if (bgMode === "color" && bgColor) {
                 formData.append("bgcolor", bgColor);
+            } else if (bgMode === "image" && bgImageFile) {
+                formData.append("bg_image", bgImageFile);
             }
 
             const res = await fetch(`${API_BASE}/api/convert/remove-background`, {
@@ -245,23 +253,48 @@ export default function RemoveBackgroundPage() {
                             <div className="p-8 flex flex-col justify-center">
                                 <h3 className="text-xl font-bold text-gray-800 mb-6">Customize Output</h3>
 
-                                <div className="space-y-6">
+                                <div className="space-y-5">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Background Color</label>
-                                        <div className="flex items-center gap-4">
-                                            <div className="flex items-center gap-2">
-                                                <input type="radio" id="bg-transparent" name="bg-type" checked={!bgColor} onChange={() => setBgColor("")} className="w-4 h-4 text-indigo-600" />
-                                                <label htmlFor="bg-transparent" className="text-gray-700">Transparent (PNG)</label>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <input type="radio" id="bg-color" name="bg-type" checked={!!bgColor} onChange={() => setBgColor("#ffffff")} className="w-4 h-4 text-indigo-600" />
-                                                <label htmlFor="bg-color" className="text-gray-700">Solid Color (JPG)</label>
-                                            </div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Segmentation Model (rembg)</label>
+                                        <select value={rembgModel} onChange={(e) => setRembgModel(e.target.value)} className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm bg-white">
+                                            <option value="u2net">U2Net — General Purpose (Cached & Fastest)</option>
+                                            <option value="u2net_human_seg">U2Net Human — Portraits & People</option>
+                                            <option value="isnet-general-use">ISNet General — High Detail Edges</option>
+                                            <option value="u2netp">U2NetP — Lightweight</option>
+                                            <option value="silueta">Silueta — Smooth Silhouettes</option>
+                                        </select>
+                                    </div>
+
+                                    <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                        <input type="checkbox" checked={alphaMatting} onChange={(e) => setAlphaMatting(e.target.checked)} className="w-4 h-4 text-indigo-600 rounded" />
+                                        Enable Alpha Matting (finer hair & edge refinement)
+                                    </label>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Background Output</label>
+                                        <div className="flex flex-wrap items-center gap-4 text-sm">
+                                            <label className="flex items-center gap-2 cursor-pointer">
+                                                <input type="radio" name="bg-type" checked={bgMode === "transparent"} onChange={() => { setBgMode("transparent"); setBgColor(""); setBgImageFile(null); }} className="w-4 h-4 text-indigo-600" />
+                                                Transparent (PNG)
+                                            </label>
+                                            <label className="flex items-center gap-2 cursor-pointer">
+                                                <input type="radio" name="bg-type" checked={bgMode === "color"} onChange={() => { setBgMode("color"); setBgColor(bgColor || "#ffffff"); setBgImageFile(null); }} className="w-4 h-4 text-indigo-600" />
+                                                Solid Color
+                                            </label>
+                                            <label className="flex items-center gap-2 cursor-pointer">
+                                                <input type="radio" name="bg-type" checked={bgMode === "image"} onChange={() => { setBgMode("image"); setBgColor(""); }} className="w-4 h-4 text-indigo-600" />
+                                                Custom Photo
+                                            </label>
                                         </div>
-                                        {!!bgColor && (
+                                        {bgMode === "color" && (
                                             <div className="mt-3 flex items-center gap-3 animate-fade-in">
-                                                <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="w-10 h-10 rounded cursor-pointer border-0 p-0" />
-                                                <span className="text-sm font-mono text-gray-500 uppercase">{bgColor}</span>
+                                                <input type="color" value={bgColor || "#ffffff"} onChange={(e) => setBgColor(e.target.value)} className="w-10 h-10 rounded cursor-pointer border-0 p-0" />
+                                                <span className="text-sm font-mono text-gray-500 uppercase">{bgColor || "#ffffff"}</span>
+                                            </div>
+                                        )}
+                                        {bgMode === "image" && (
+                                            <div className="mt-3">
+                                                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setBgImageFile(e.target.files?.[0] || null)} className="text-xs" />
                                             </div>
                                         )}
                                     </div>
@@ -306,9 +339,13 @@ export default function RemoveBackgroundPage() {
                             <span className="text-4xl text-green-600">✓</span>
                         </div>
                         <h2 className="text-2xl font-bold text-gray-800 mb-2">Background Removed!</h2>
-                        <p className="text-gray-500 text-center mb-8">Your image has been processed using U2Net AI.</p>
+                        <p className="text-gray-500 text-center mb-4">Processed locally using rembg ({rembgModel}).</p>
 
-                        <a href={downloadUrl} download className="w-full py-4 bg-green-600 hover:bg-green-700 text-white text-lg rounded-xl font-bold shadow transition flex items-center justify-center gap-2 mb-4">
+                        <div className="w-full mb-6 rounded-2xl border border-gray-200 overflow-hidden bg-[linear-gradient(45deg,#e5e7eb_25%,transparent_25%),linear-gradient(-45deg,#e5e7eb_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#e5e7eb_75%),linear-gradient(-45deg,transparent_75%,#e5e7eb_75%)] bg-[length:20px_20px] bg-[position:0_0,0_10px,10px_-10px,-10px_0] p-3 flex justify-center">
+                            <img src={`${API_BASE}${downloadUrl}`} alt="Processed output" className="max-h-72 object-contain rounded-lg" />
+                        </div>
+
+                        <a href={`${API_BASE}${downloadUrl}`} download className="w-full py-4 bg-green-600 hover:bg-green-700 text-white text-lg rounded-xl font-bold shadow transition flex items-center justify-center gap-2 mb-4">
                             Download Image
                         </a>
 

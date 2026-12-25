@@ -31,20 +31,29 @@ def get_file_or_url(file: Optional[UploadFile], url: Optional[str], suffix: str 
     if file and file.filename:
         return save_upload(file, suffix)
     elif url and url.strip():
+        from app.security import validate_public_url
+        safe_url, _, _, _ = validate_public_url(url.strip())
         os.makedirs(UPLOAD_DIR, exist_ok=True)
-        url_filename = url.strip().split("?")[0].split("/")[-1]
+        url_filename = safe_url.split("?")[0].split("/")[-1]
         clean_name = sanitize_filename(url_filename) if url_filename else "downloaded_file"
         ext = suffix if suffix else os.path.splitext(url_filename)[1]
         if not ext:
             ext = ".pdf"
         path = os.path.join(UPLOAD_DIR, f"{clean_name}_{uuid.uuid4().hex[:6]}{ext}")
         try:
-            r = requests.get(url.strip(), stream=True, timeout=15)
+            r = requests.get(safe_url, stream=True, timeout=15)
             r.raise_for_status()
+            max_bytes = 50 * 1024 * 1024  # 50 MB upload safety limit
+            downloaded = 0
             with open(path, "wb") as f:
                 for chunk in r.iter_content(chunk_size=8192):
+                    downloaded += len(chunk)
+                    if downloaded > max_bytes:
+                        raise ValueError("Remote file exceeds 50 MB safety limit.")
                     f.write(chunk)
             return path
+        except HTTPException:
+            raise
         except Exception as e:
             raise HTTPException(status_code=400, detail=f"Failed to download URL: {str(e)}")
     else:
@@ -63,4 +72,26 @@ def clean_param(val, default=None, cast_type=None):
         except (ValueError, TypeError):
             val = default
     return val
+
+
+def cleanup_old_uploads(max_age_hours: float = 1.0) -> int:
+    """Remove files in UPLOAD_DIR older than max_age_hours."""
+    import time
+    if not os.path.exists(UPLOAD_DIR):
+        return 0
+    now = time.time()
+    cutoff = now - (max_age_hours * 3600)
+    removed_count = 0
+    for filename in os.listdir(UPLOAD_DIR):
+        file_path = os.path.join(UPLOAD_DIR, filename)
+        if os.path.isfile(file_path):
+            try:
+                file_mtime = os.path.getmtime(file_path)
+                if file_mtime < cutoff:
+                    os.remove(file_path)
+                    removed_count += 1
+            except Exception:
+                pass
+    return removed_count
+
 

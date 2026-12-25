@@ -2,22 +2,35 @@ fastapi
 uvicorn[standard]
 python-multipart
 Pillow
+requests
+httpx[http2]
+dnspython
+pyzipper
 
 # pdf to word fallback
 pdf2docx==0.5.8
 
-# Enhanced PDF conversion
+# Enhanced PDF conversion & generation
 PyMuPDF>=1.23.0
 python-docx>=1.1.0
+reportlab
+pdfplumber
+pandas
+openpyxl
 
-# PDF operations (merge, split, compress)
+# PDF operations (merge, split, compress, rotate, watermark, metadata)
 pypdf
+
+# Background removal (local U2Net ONNX)
+rembg
+onnxruntime
 
 # Archive conversion
 py7zr
 rarfile
 
 # HTML to PDF
+playwright
 xhtml2pdf
 
 # force Windows-compatible wheels

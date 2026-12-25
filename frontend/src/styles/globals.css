@@ -1,78 +1,263 @@
-/* frontend/src/app/globals.css */
+/* frontend/src/styles/globals.css */
 
 /* Tailwind base/components/utilities */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ---------- custom global styles ---------- */
+/* ---------- Custom global design tokens ---------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8fafc;
+  --foreground: #0f172a;
   --brand: #4f46e5;
+  --brand-violet: #7c3aed;
 
   /* Premium search variables */
-  --search-lift-y: -14px;
-  --search-lift-scale: 1.016;
-  --search-ease-up: cubic-bezier(.18,.9,.32,1);
-  --search-ease-down: cubic-bezier(.22,.8,.28,1);
-  --search-shadow-soft: 0 10px 30px rgba(8,20,40,0.06);
-  --search-shadow-deep: 0 28px 70px rgba(8,20,40,0.12);
-  --search-border: rgba(16,24,40,0.04);
-  --search-accent: rgba(79,70,229,0.12);
+  --search-lift-y: -8px;
+  --search-lift-scale: 1.012;
+  --search-ease-up: cubic-bezier(0.18, 0.9, 0.32, 1);
+  --search-ease-down: cubic-bezier(0.22, 0.8, 0.28, 1);
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --search-shadow-soft: 0 12px 32px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(79, 70, 229, 0.04);
+  --search-shadow-deep: 0 24px 60px -12px rgba(79, 70, 229, 0.2), 0 8px 20px rgba(15, 23, 42, 0.08);
+  --search-border: rgba(15, 23, 42, 0.08);
+  --search-accent: rgba(79, 70, 229, 0.28);
 }
 
-html, body {
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
   max-width: 100vw;
   overflow-x: hidden;
   background: var(--background);
   color: var(--foreground);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-* { box-sizing: border-box; }
+html,
+body,
+#__next {
+  min-height: 100%;
+}
 
-/* Tailwind reset tweaks */
-a { color: inherit; text-decoration: none; }
+* {
+  box-sizing: border-box;
+}
 
-/* helper animations */
-@keyframes suggestIn { 0% { opacity: 0; transform: translateY(-6px);} 100% { opacity: 1; transform: translateY(0);} }
+a {
+  color: inherit;
+  text-decoration: none;
+}
 
-/* ---------- Search + suggestions styling (premium) ---------- */
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+  border: 2px solid #f1f5f9;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ---------- Unified Keyframe Motion System ---------- */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes suggestIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-8px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes progressShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes highlightLift {
+  0% {
+    transform: translateY(0);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  }
+  40% {
+    transform: translateY(-6px);
+    box-shadow: 0 14px 32px rgba(79, 70, 229, 0.12);
+  }
+  100% {
+    transform: translateY(0);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+  }
+}
+
+/* Motion utility classes */
+.animate-fade-in {
+  animation: fadeIn 320ms var(--motion-ease-out) both;
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 440ms var(--motion-ease-out) both;
+}
+
+.animate-scale-in {
+  animation: scaleIn 280ms var(--motion-ease-out) both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+.animate-progress-shimmer {
+  background-size: 200% 200%;
+  animation: progressShimmer 2.2s ease infinite;
+}
+
+/* Staggered grid child cascade (caps gracefully so big grids stay snappy) */
+.stagger-grid > * {
+  animation: fadeInUp 420ms var(--motion-ease-out) both;
+}
+.stagger-grid > *:nth-child(1) { animation-delay: 20ms; }
+.stagger-grid > *:nth-child(2) { animation-delay: 45ms; }
+.stagger-grid > *:nth-child(3) { animation-delay: 70ms; }
+.stagger-grid > *:nth-child(4) { animation-delay: 95ms; }
+.stagger-grid > *:nth-child(5) { animation-delay: 120ms; }
+.stagger-grid > *:nth-child(6) { animation-delay: 145ms; }
+.stagger-grid > *:nth-child(7) { animation-delay: 170ms; }
+.stagger-grid > *:nth-child(8) { animation-delay: 195ms; }
+.stagger-grid > *:nth-child(9) { animation-delay: 220ms; }
+.stagger-grid > *:nth-child(10) { animation-delay: 245ms; }
+.stagger-grid > *:nth-child(11) { animation-delay: 270ms; }
+.stagger-grid > *:nth-child(12) { animation-delay: 295ms; }
+.stagger-grid > *:nth-child(n + 13) { animation-delay: 320ms; }
+
+/* Subtle ambient hero gradient */
+.hero-ambient-bg {
+  background:
+    radial-gradient(60% 80% at 15% 0%, rgba(99, 102, 241, 0.12) 0%, rgba(99, 102, 241, 0) 65%),
+    radial-gradient(55% 75% at 88% 10%, rgba(139, 92, 246, 0.11) 0%, rgba(139, 92, 246, 0) 60%),
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+/* ---------- Card Hover & Surface Elevations ---------- */
+.toolcard-hover {
+  transition:
+    transform 240ms var(--motion-ease-out),
+    box-shadow 240ms var(--motion-ease-out),
+    border-color 220ms ease,
+    background-color 220ms ease;
+  will-change: transform, box-shadow;
+}
+
+.toolcard-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow:
+    0 18px 36px -12px rgba(79, 70, 229, 0.16),
+    0 6px 16px -4px rgba(15, 23, 42, 0.06);
+}
+
+.toolcard-hover:active {
+  transform: translateY(-1px) scale(0.992);
+}
+
+/* ---------- Search + suggestions styling ---------- */
 .search-wrapper {
   transform-origin: center;
-  transition: transform 320ms var(--search-ease-up), box-shadow 320ms var(--search-ease-up), border-color 240ms linear;
+  transition:
+    transform 300ms var(--search-ease-up),
+    box-shadow 300ms var(--search-ease-up),
+    border-color 220ms ease;
   will-change: transform, box-shadow;
   border-radius: 9999px;
 }
 
-/* base pill */
 .search-base {
   position: relative;
-  background: linear-gradient(180deg, rgba(255,255,255,1), rgba(250,250,250,1));
-  border: 1px solid var(--search-border);
+  background: rgba(255, 255, 255, 0.98);
+  border: 1.5px solid var(--search-border);
   border-radius: 9999px;
-  padding: 12px 14px;
+  padding: 8px 10px 8px 14px;
   display: flex;
   align-items: center;
   gap: 12px;
   box-shadow: var(--search-shadow-soft);
   overflow: visible;
+  transition: border-color 220ms ease, box-shadow 260ms ease;
 }
 
-/* lifted (focused or has content) */
 .search-wrapper.lifted {
   transform: translateY(var(--search-lift-y)) scale(var(--search-lift-scale));
+}
+
+.search-wrapper.lifted .search-base {
   box-shadow: var(--search-shadow-deep);
   border-color: var(--search-accent);
 }
 
-/* -- FLOATING LABEL -- */
 .search-label {
   position: absolute;
-  left: 52px;
+  left: 0;
   top: 50%;
   transform: translateY(-50%);
   transition:
@@ -85,175 +270,178 @@ a { color: inherit; text-decoration: none; }
   pointer-events: none;
   font-size: 0.98rem;
   z-index: 2;
-  /* ensure it doesn't block clicks on input */
   user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
-/* when search is lifted (either focused OR contains text) make label small & unobtrusive */
 .search-wrapper.lifted .search-label {
-  top: 6%;
-  transform: translateY(-6px) scale(0.94);
-  font-size: 0.75rem;
-  color: rgba(79,70,229,0.95);
+  top: 2px;
+  transform: translateY(-4px) scale(0.92);
+  font-size: 0.72rem;
+  color: rgba(79, 70, 229, 0.95);
   opacity: 0.92;
-  /* slight text shadow for better legibility on frosted background */
-  text-shadow: 0 1px 0 rgba(255,255,255,0.5);
 }
 
-/* ---------- NEW: fully hide label when wrapper has explicit "has-value" ---------- */
-/* This makes the label completely disappear the moment the user types anything.
-   Your component already toggles `.has-value` when input contains text. */
 .search-wrapper.has-value .search-label {
   opacity: 0 !important;
-  transform: translateY(-12px) scale(0.86) !important;
+  transform: translateY(-10px) scale(0.86) !important;
   pointer-events: none !important;
-  visibility: visible; /* keeps flow but invisible; no layout jump */
 }
 
-/* subtle alternative: if you ever want to hide immediately without animation:
-.search-wrapper.has-value .search-label { display: none !important; }
-*/
-
-/* keep input behavior */
 .search-input {
   background: transparent;
   border: none;
   outline: none;
   padding: 10px 0;
   width: 100%;
-  font-size: 1.05rem;
+  font-size: 1rem;
   color: #0f172a;
 }
 
-/* accessible focus styles preserved (remove outline only visually) */
-.search-input:focus { outline: none; box-shadow: none; }
-
-/* icon block at left */
-.search-icon {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: rgba(79,70,229,0.06);
-  color: #4f46e5;
+.search-input:focus {
+  outline: none;
+  box-shadow: none;
 }
 
-/* primary search button */
+.search-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: rgba(79, 70, 229, 0.08);
+  color: #4f46e5;
+  flex-shrink: 0;
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+
+.search-wrapper.lifted .search-icon {
+  background: rgba(79, 70, 229, 0.14);
+  transform: scale(1.04);
+}
+
 .search-btn {
-  background: linear-gradient(180deg,#5b21b6,#4f46e5);
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
   color: white;
-  padding: 9px 18px;
+  padding: 10px 20px;
   border-radius: 999px;
   border: none;
   font-weight: 600;
-  transition: transform 180ms var(--search-ease-up), box-shadow 180ms var(--search-ease-up);
+  font-size: 0.9rem;
+  box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.45);
+  transition: transform 180ms var(--search-ease-up), box-shadow 180ms var(--search-ease-up), filter 180ms ease;
 }
-.search-btn:hover { transform: translateY(-2px); }
 
-/* suggestion panel: frosted blur only behind the panel (no full page blur) */
+.search-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -4px rgba(79, 70, 229, 0.52);
+  filter: brightness(1.05);
+}
+
+.search-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
 .suggestion-container {
   position: absolute;
   top: calc(100% + 12px);
   left: 50%;
   transform: translateX(-50%);
-  width: min(900px, calc(100% - 48px));
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(8px) saturate(130%);
-  -webkit-backdrop-filter: blur(8px) saturate(130%);
-  border-radius: 14px;
+  width: min(860px, 100%);
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-radius: 18px;
   padding: 8px;
-  box-shadow: 0 22px 80px rgba(2,6,23,0.12);
-  border: 1px solid rgba(255,255,255,0.45);
+  box-shadow: 0 24px 70px -12px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.06);
   z-index: 70;
-  animation: suggestIn 180ms cubic-bezier(.2,.9,.2,1);
-  overflow: auto;
-  max-height: 420px;
+  animation: suggestIn 200ms var(--motion-ease-out);
+  overflow-y: auto;
+  max-height: 430px;
 }
 
-/* list rows */
 .suggestion-row {
   display: flex;
   gap: 12px;
   align-items: center;
   padding: 10px 12px;
-  border-radius: 10px;
-  transition: background 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  border-radius: 12px;
+  border-left: 3px solid transparent;
+  transition: background 150ms ease, transform 160ms var(--motion-ease-out), border-color 150ms ease;
 }
-.suggestion-row + .suggestion-row { margin-top: 6px; }
 
-/* hovered and selected state (keeps transform) */
+.suggestion-row + .suggestion-row {
+  margin-top: 4px;
+}
+
 .suggestion-row:hover,
 .suggestion-row.selected {
-  background: rgba(255,255,255,0.5);
-  transform: translateX(6px);
-  box-shadow: 0 8px 30px rgba(2,6,23,0.06);
+  background: rgba(238, 242, 255, 0.85);
+  transform: translateX(4px);
+  border-left-color: #4f46e5;
 }
 
-/* icon block in suggestions */
 .suggestion-ico {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
   display: grid;
   place-items: center;
-  background: rgba(79,70,229,0.06);
+  background: rgba(79, 70, 229, 0.08);
   color: #4f46e5;
-  font-weight: 700;
-  flex: 0 0 44px;
-  overflow: hidden;
-}
-.suggestion-ico img { width: 24px; height: 24px; object-fit: contain; }
-
-/* text */
-.suggestion-title { font-weight: 600; font-size: 15px; color: #0f172a; }
-.suggestion-sub { font-size: 13px; color: #6b7280; }
-
-/* small helper: tool card hover */
-.toolcard-hover { transition: transform 220ms cubic-bezier(.2,.9,.2,1), box-shadow 220ms ease; }
-.toolcard-hover:hover { transform: translateY(-6px); box-shadow: 0 12px 32px rgba(2,6,23,0.08); }
-
-/* responsive */
-@media (max-width: 880px) {
-  .suggestion-container { left: 12px; right: 12px; transform: none; width: calc(100% - 24px); top: calc(100% + 10px); }
-}
-@media (max-width: 640px) {
-  .search-label { left: 46px; }
-  .search-btn { padding: 8px 14px; }
-  .search-base { padding: 10px 12px; }
+  flex: 0 0 42px;
 }
 
-/* small page layout helpers so things center nicely */
-html, body, #__next { height: 100%; }
-
-
-/* ----------------- HIGHLIGHT LIFT ANIMATION (appended) ----------------- */
-
-/* short lift animation used when keyboard-selection changes */
-@keyframes highlightLift {
-  0%   { transform: translateY(0); box-shadow: 0 0 0 rgba(0,0,0,0); }
-  40%  { transform: translateY(-10px); box-shadow: 0 18px 40px rgba(2,6,23,0.06); }
-  100% { transform: translateY(0); box-shadow: 0 6px 18px rgba(2,6,23,0.04); }
+.suggestion-title {
+  font-weight: 600;
+  font-size: 14.5px;
+  color: #0f172a;
 }
 
-/* animate only the item given the highlight class (applied in component) */
+.suggestion-sub {
+  font-size: 12.5px;
+  color: #64748b;
+}
+
 .highlight-animate {
-  animation: highlightLift 360ms cubic-bezier(.2,.9,.2,1);
-  will-change: transform, box-shadow;
-  border-left-color: rgba(79,70,229,0.16) !important;
+  animation: highlightLift 320ms var(--motion-ease-out);
 }
 
-/* make sure selected rows still have the subtle selected style */
-.suggestion-row.selected {
-  background: rgba(255,255,255,0.5);
-  transform: translateX(6px);
-  box-shadow: 0 8px 30px rgba(2,6,23,0.06);
-  outline: 2px solid rgba(79,70,229,0.04);
-  border-left: 4px solid rgba(79,70,229,0.06);
+@media (max-width: 880px) {
+  .suggestion-container {
+    left: 0;
+    right: 0;
+    transform: none;
+    width: 100%;
+    top: calc(100% + 8px);
+    animation: fadeInUp 180ms var(--motion-ease-out);
+  }
 }
 
-/* small accessibility tweak: ensure focus outline if keyboard-focus lands */
-.suggestion-row:focus {
-  outline: 3px solid rgba(79,70,229,0.08);
-  outline-offset: 2px;
+@media (max-width: 640px) {
+  .search-btn {
+    padding: 8px 14px;
+    font-size: 0.85rem;
+  }
+  .search-base {
+    padding: 6px 8px 6px 10px;
+    gap: 8px;
+  }
+}
+
+/* Accessibility: respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

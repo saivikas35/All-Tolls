@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { parseResumeTextToProfile } from "@/lib/resumeParser";
 
 // --- STRICT ATS READINESS ENGINE ---
 function evaluateATSReadiness(resumeText) {
@@ -228,7 +229,8 @@ export default function ATSScorePage() {
 
             if (extractedText.trim()) {
                 const analysisResult = evaluateATSReadiness(extractedText);
-                setResult({ ...analysisResult, filename: file.name });
+                const parsed = parseResumeTextToProfile(extractedText);
+                setResult({ ...analysisResult, filename: file.name, parsedDiagnostics: parsed.diagnostics, rawText: extractedText });
             } else {
                 throw new Error("Document is completely empty.");
             }
@@ -367,6 +369,34 @@ export default function ATSScorePage() {
                                 </div>
                             </div>
                         </div>
+
+                        {/* OpenResume-style ATS Linear Parser Breakdown */}
+                        {result.parsedDiagnostics && (
+                            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div className="bg-slate-50 border-b border-slate-200 px-8 py-4 flex flex-wrap items-center justify-between gap-2">
+                                    <h3 className="text-sm font-bold uppercase tracking-widest text-slate-800">
+                                        ATS Extracted Fields & Parser Preview
+                                    </h3>
+                                    <span className="text-xs font-medium text-slate-500">
+                                        {result.parsedDiagnostics.wordCount} words · {result.parsedDiagnostics.bulletCount} bullets
+                                    </span>
+                                </div>
+                                <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                    <div className="space-y-2 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                        <div><span className="font-semibold text-slate-500">Detected Name:</span> <span className="text-slate-900 font-bold">{result.parsedDiagnostics.name || "Not detected"}</span></div>
+                                        <div><span className="font-semibold text-slate-500">Email:</span> <span className="text-slate-900">{result.parsedDiagnostics.email || "Missing"}</span></div>
+                                        <div><span className="font-semibold text-slate-500">Phone:</span> <span className="text-slate-900">{result.parsedDiagnostics.phone || "Missing"}</span></div>
+                                        <div><span className="font-semibold text-slate-500">Sections Found:</span> <span className="text-slate-900">{result.parsedDiagnostics.detectedSections.join(", ") || "None clearly matched"}</span></div>
+                                    </div>
+                                    <div>
+                                        <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Raw Text Seen by ATS Parser</div>
+                                        <pre className="p-3 bg-slate-900 text-slate-100 rounded-xl text-xs font-mono max-h-44 overflow-auto whitespace-pre-wrap">
+                                            {result.rawText}
+                                        </pre>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Complete Rule Checklist */}
                         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">

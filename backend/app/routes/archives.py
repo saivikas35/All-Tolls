@@ -9,7 +9,6 @@ ZIP → RAR / RAR → ZIP: tries WinRAR binary; falls back to 7Z with a note
 """
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 import zipfile
-import py7zr
 import rarfile
 import os
 import uuid
@@ -59,6 +58,7 @@ def _zip_to_7z(zip_path: str) -> tuple[str, str]:
 
     out_name = f"archive_{uuid.uuid4().hex[:8]}_AllTools.7z"
     out_path = os.path.join(UPLOAD_DIR, out_name)
+    import py7zr
     with py7zr.SevenZipFile(out_path, "w") as sz:
         for root, dirs, files in os.walk(extract_dir):
             for fname in files:
@@ -95,6 +95,7 @@ def _zip_to_rar(zip_path: str) -> tuple[str, str]:
 
     out_name = f"archive_{uuid.uuid4().hex[:8]}_AllTools.7z"
     out_path = os.path.join(UPLOAD_DIR, out_name)
+    import py7zr
     with py7zr.SevenZipFile(out_path, "w") as sz:
         for root, dirs, files in os.walk(extract_dir):
             for fname in files:

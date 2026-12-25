@@ -4,7 +4,6 @@ import os
 import uuid
 import shutil
 import platform
-from pdf2docx import Converter
 from app.pymupdf_converter import convert_pdf_to_word_pymupdf
 from app.pdf_cleaner import clean_docx_paragraphs
 from docx import Document
@@ -57,6 +56,7 @@ def pdf_to_word(
     # ---------- Using pdf2docx library ----------
     print("[DEBUG] Attempting pdf2docx conversion...")
     try:
+        from pdf2docx import Converter
         converter = Converter(input_pdf)
         converter.convert(output_docx)
         converter.close()

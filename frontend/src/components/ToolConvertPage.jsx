@@ -215,21 +215,21 @@ export default function ToolConvertPage() {
   const toolLabel = toolId.replace(/-/g, " ");
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-10">
+    <div className="max-w-4xl mx-auto px-4 py-10 animate-fade-in-up">
       <button
-        className="text-sm text-gray-500 hover:text-indigo-600 hover:underline mb-6 flex items-center gap-1"
+        className="text-sm font-semibold text-slate-500 hover:text-indigo-600 mb-6 flex items-center gap-1.5 group transition-colors"
         onClick={() => router.push("/all-tools")}
       >
-        ← Back to tools
+        <span className="group-hover:-translate-x-0.5 transition-transform">←</span> Back to tools
       </button>
 
-      <h1 className="text-3xl font-bold mb-1 capitalize">{toolLabel}</h1>
-      <p className="text-gray-400 mb-8 text-sm">
+      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 mb-1 capitalize">{toolLabel}</h1>
+      <p className="text-slate-500 mb-8 text-sm">
         {isMultiFile ? "Upload multiple files using any method below." : "Upload from your device, cloud storage, or a link."}
       </p>
 
       <div
-        className={`rounded-2xl border-2 p-6 bg-white transition-all ${dragOver ? "border-indigo-500 bg-indigo-50" : "border-gray-200"}`}
+        className={`rounded-2xl border-2 p-6 sm:p-8 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.04)] transition-all duration-200 ${dragOver ? "border-indigo-500 bg-indigo-50/70 scale-[1.005]" : "border-slate-200/80"}`}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
@@ -486,9 +486,9 @@ export default function ToolConvertPage() {
               <span className="text-indigo-600 font-medium">Converting…</span>
               <span className="text-indigo-500 font-bold">{progress}%</span>
             </div>
-            <div className="relative w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+            <div className="relative w-full h-3 bg-slate-200 rounded-full overflow-hidden">
               <div
-                className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-300 ease-out"
+                className="animate-progress-shimmer absolute left-0 top-0 bottom-0 bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-500 transition-all duration-300 ease-out"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -528,7 +528,7 @@ export default function ToolConvertPage() {
             (files.length === 0 && !sourceUrl.trim()) ||
             (toolId === "pdf-merge" && files.length < 2 && !sourceUrl)
           }
-          className="mt-6 w-full py-3 bg-indigo-600 text-white rounded-xl font-semibold text-base hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition shadow"
+          className="mt-6 w-full py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl font-semibold text-base hover:brightness-105 hover:shadow-md active:scale-[0.99] disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed transition-all shadow-sm"
         >
           {status === "converting" ? "Converting…" : `Convert`}
         </button>

@@ -10,8 +10,6 @@ import os
 import uuid
 import zipfile
 import base64
-import pdfplumber
-import pandas as pd
 from typing import List, Optional
 from app.utils import get_file_or_url, save_upload, clean_param
 
@@ -252,6 +250,12 @@ def pdf_to_excel(
     file: Optional[UploadFile] = File(default=None),
     url: Optional[str] = Form(default=None)
 ):
+    try:
+        import pdfplumber
+        import pandas as pd
+    except ImportError:
+        raise HTTPException(status_code=503, detail="pdfplumber and pandas are required for PDF to Excel.")
+
     in_path = get_file_or_url(file, url, suffix=".pdf")
     out_name = f"excel_{uuid.uuid4().hex[:8]}_AllTools.xlsx"
     out_path = os.path.join(UPLOAD_DIR, out_name)

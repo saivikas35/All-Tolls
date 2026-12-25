@@ -3,12 +3,11 @@ Image conversion routes using Pillow.
 Handles JPG/PNG/WEBP conversions and image compression.
 """
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form
-from PIL import Image, ImageColor
+from PIL import Image, ImageColor, ImageOps
 import os
 import io
 import uuid
 from typing import Optional
-from rembg import remove
 from app.utils import get_file_or_url, clean_param
 
 router = APIRouter()
@@ -226,13 +225,21 @@ def image_compress(
 def remove_background(
     file: Optional[UploadFile] = File(default=None),
     url: Optional[str] = Form(default=None),
-    bgcolor: Optional[str] = Form(None)  # hex color like #ffffff
+    bgcolor: Optional[str] = Form(None),  # hex color like #ffffff
+    model: str = Form(default="u2net"),
+    alpha_matting: bool = Form(default=False),
+    bg_image: Optional[UploadFile] = File(default=None),
 ):
     """
-    Remove image background using rembg (U2Net AI model).
-    Returns a transparent PNG, unless bgcolor is provided, which fills the background.
+    Remove image background using rembg (local U2Net/ISNet ONNX models).
+    Supports transparent PNG, solid color fill, custom background photo replacement,
+    and optional alpha matting edge refinement.
     """
     bgcolor = clean_param(bgcolor, None, str)
+    model = clean_param(model, "u2net", str).strip() or "u2net"
+    allowed_models = {"u2net", "u2netp", "u2net_human_seg", "isnet-general-use", "silueta"}
+    if model not in allowed_models:
+        model = "u2net"
 
     allowed_extensions = ('.jpg', '.jpeg', '.png', '.webp')
     if file and file.filename:
@@ -243,21 +250,49 @@ def remove_background(
         original_ext = ".jpg"
     else:
         raise HTTPException(status_code=400, detail="File or URL required")
-        
+
     in_path = get_file_or_url(file, url, suffix=original_ext)
-    
+
     file_id = str(uuid.uuid4())
     output_filename = f"{file_id}_AllTools.png"
     output_path = os.path.join(UPLOAD_DIR, output_filename)
-    
+
     try:
+        try:
+            from rembg import remove, new_session
+        except ImportError:
+            raise HTTPException(
+                status_code=503,
+                detail="Background removal engine (rembg) is not installed on this server.",
+            )
+
         with open(in_path, "rb") as i_f:
             input_data = i_f.read()
-        
-        output_data = remove(input_data)
+
+        session = None
+        used_model = model
+        try:
+            if model != "u2net":
+                session = new_session(model)
+        except Exception:
+            used_model = "u2net"
+            session = None
+
+        remove_kwargs = {"alpha_matting": bool(alpha_matting)}
+        if session is not None:
+            remove_kwargs["session"] = session
+        output_data = remove(input_data, **remove_kwargs)
         img = Image.open(io.BytesIO(output_data)).convert("RGBA")
 
-        if bgcolor and isinstance(bgcolor, str) and bgcolor.strip():
+        if bg_image and bg_image.filename:
+            bg_raw = bg_image.file.read()
+            bg = Image.open(io.BytesIO(bg_raw)).convert("RGBA")
+            bg = ImageOps.fit(bg, img.size, method=Image.Resampling.LANCZOS)
+            composed = Image.alpha_composite(bg, img).convert("RGB")
+            output_filename = f"{file_id}_AllTools.jpg"
+            output_path = os.path.join(UPLOAD_DIR, output_filename)
+            composed.save(output_path, format="JPEG", quality=95)
+        elif bgcolor and isinstance(bgcolor, str) and bgcolor.strip():
             bg = Image.new("RGBA", img.size, ImageColor.getcolor(bgcolor.strip(), "RGBA"))
             bg.paste(img, (0, 0), img)
             img = bg.convert("RGB")
@@ -266,14 +301,121 @@ def remove_background(
             img.save(output_path, format="JPEG", quality=95)
         else:
             img.save(output_path, format="PNG")
-        
+
         return {
             "success": True,
             "engine": "rembg",
+            "model": used_model,
+            "alphaMatting": bool(alpha_matting),
             "downloadUrl": f"/uploads/{output_filename}",
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Background removal failed: {str(e)}")
+
+
+@router.post("/image-strip-exif")
+def image_strip_exif(
+    file: Optional[UploadFile] = File(default=None),
+    url: Optional[str] = Form(default=None),
+    auto_orient: bool = Form(default=True),
+):
+    """Auto-orient image via EXIF tag and strip all EXIF/GPS/private metadata."""
+    in_path = get_file_or_url(file, url, suffix=".jpg")
+    orig_size = os.path.getsize(in_path)
+    try:
+        img = Image.open(in_path)
+        exif_count = len(img.getexif())
+        if auto_orient:
+            img = ImageOps.exif_transpose(img)
+
+        fmt = (img.format or "PNG").upper()
+        if fmt not in ("JPEG", "PNG", "WEBP"):
+            fmt = "PNG" if img.mode in ("RGBA", "LA", "PA") else "JPEG"
+        ext = ".jpg" if fmt == "JPEG" else f".{fmt.lower()}"
+        out_name = f"clean_{uuid.uuid4().hex[:8]}_AllTools{ext}"
+        out_path = os.path.join(UPLOAD_DIR, out_name)
+
+        clean = Image.new(img.mode, img.size)
+        clean.putdata(list(img.getdata()))
+        save_opts = {"quality": 94, "optimize": True} if fmt in ("JPEG", "WEBP") else {"optimize": True}
+        clean.save(out_path, format=fmt, **save_opts)
+
+        return {
+            "success": True,
+            "downloadUrl": f"/uploads/{out_name}",
+            "strippedTags": exif_count,
+            "originalBytes": orig_size,
+            "cleanBytes": os.path.getsize(out_path),
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Failed to strip EXIF: {str(e)}")
+
+
+@router.post("/image-format-extra")
+def image_format_extra(
+    file: Optional[UploadFile] = File(default=None),
+    url: Optional[str] = Form(default=None),
+    target_format: str = Form(default="ico"),
+    ico_sizes: str = Form(default="16,32,48,64,128,256"),
+    quality: int = Form(default=90),
+):
+    """Convert images to ICO (multi-size), AVIF, BMP, TIFF, PNG, or WEBP."""
+    target_format = clean_param(target_format, "ico", str).strip().lower()
+    ico_sizes = clean_param(ico_sizes, "16,32,48,64,128,256", str)
+    quality = max(10, min(100, clean_param(quality, 90, int)))
+
+    allowed = {"ico", "avif", "bmp", "tiff", "png", "webp", "jpg", "jpeg"}
+    if target_format not in allowed:
+        raise HTTPException(status_code=400, detail=f"Unsupported format: {target_format}")
+
+    in_path = get_file_or_url(file, url, suffix=".png")
+    try:
+        img = ImageOps.exif_transpose(Image.open(in_path))
+        out_ext = "jpg" if target_format == "jpeg" else target_format
+        out_name = f"converted_{uuid.uuid4().hex[:8]}_AllTools.{out_ext}"
+        out_path = os.path.join(UPLOAD_DIR, out_name)
+
+        if target_format == "ico":
+            sizes = []
+            for s in ico_sizes.split(","):
+                s = s.strip()
+                if s.isdigit() and 8 <= int(s) <= 256:
+                    sizes.append((int(s), int(s)))
+            if not sizes:
+                sizes = [(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
+            rgba = img.convert("RGBA")
+            rgba.save(out_path, format="ICO", sizes=sizes)
+        elif target_format in ("jpg", "jpeg"):
+            if img.mode in ("RGBA", "LA", "P"):
+                bg = Image.new("RGB", img.size, (255, 255, 255))
+                if img.mode == "P":
+                    img = img.convert("RGBA")
+                bg.paste(img, mask=img.split()[-1] if "A" in img.mode else None)
+                img = bg
+            elif img.mode != "RGB":
+                img = img.convert("RGB")
+            img.save(out_path, format="JPEG", quality=quality, optimize=True)
+        elif target_format == "bmp":
+            img.convert("RGB").save(out_path, format="BMP")
+        elif target_format == "tiff":
+            img.save(out_path, format="TIFF")
+        elif target_format == "avif":
+            img.save(out_path, format="AVIF", quality=quality)
+        elif target_format == "webp":
+            img.save(out_path, format="WEBP", quality=quality)
+        else:
+            img.save(out_path, format="PNG", optimize=True)
+
+        return {
+            "success": True,
+            "downloadUrl": f"/uploads/{out_name}",
+            "format": out_ext.upper(),
+            "bytes": os.path.getsize(out_path),
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Image conversion failed: {str(e)}")
 
 
 # ─── IMAGE RESIZER ───────────────────────────────────────────────────────────

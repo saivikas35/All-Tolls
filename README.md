@@ -59,6 +59,16 @@ It equips developers, students, and professionals with a unified dashboard to pe
 | **Professional Templates** | Industry-standard layouts (Harvard, Modern, Tech, Creative). |
 | **Split-Pane Live Preview** | Instant dual-pane editing with real-time PDF rendering. |
 
+### 🧰 Expanded Utility Suite (265 Non-AI & Hardened Diagnostic Utilities)
+- **Interactive PDF Editing & Stirling-PDF Suite (+16 tools):** Interactive browser PDF Editor (`pdf-lib` + `pdfjs-dist` for text, freehand draw, highlights, whiteout, shapes, stamps), Sign PDF (`signature_pad`), PDF Form Filler & Flatten PDF, Permanent Redact PDF, Sanitize PDF (strip JS/attachments/links/metadata), Crop PDF, N-Up Multi-Page Layout, Saddle-Stitch Booklet Maker, Overlay/Stamp PDF, Extract Embedded Images, Resize Pages, Grayscale/B&W PDF, Full PDF Inspector, PDF to Text/Markdown, and Remove/Insert Blank Pages.
+- **Image, `rembg` & `imgproxy`/`Squoosh` Studio (+5 new tools + upgraded Background Remover):** Local `rembg` U2Net/ISNet segmentation with Alpha Matting and custom color/photo replacement, Color Adjust & Filters (Brightness/Contrast/Saturation/Hue/Sepia/DuoTone), Extend & Pad Image, EXIF Stripper & Auto-Orient, Squoosh-style Visual Split-Slider Optimizer, and Image to ICO/BMP/TIFF/AVIF Converter.
+- **Permissive Archive Suite (`zip4j` / `7z` / `TAR` / `junrar` read-only extraction):** Create AES-256 Encrypted ZIP (`pyzipper` MIT), Archive Viewer & Extractor (ZIP/7Z/TAR/TAR.GZ/TAR.BZ2/RAR), and Universal Archive Converter.
+- **JSON Editor Pro & Resume/ATS Suite (`josdejong/jsoneditor`, `Reactive Resume`, `OpenResume`):** Upgraded `/tools/json-formatter` with Interactive Tree/Table/Code Editor (`vanilla-jsoneditor`), automatic JSON syntax Repair (`jsonrepair`), JMESPath/JSONPath Transform, and JSON Schema Validation (`ajv`); upgraded `/resume-builder` & `/ats-score` with existing PDF/DOCX Resume Import, JSON Backup Export/Import, `localStorage` auto-save, Typography/Accent controls, and OpenResume-style ATS Linear Parser inspection.
+- **IT-Tools, CyberChef & Web Utilities (+14 new developer/security tools):** JWT Decoder, YAML ↔ JSON, TOML ↔ JSON, URL Parser & Query Editor, Unix Chmod Calculator, HTTP Status Codes Reference, ULID & NanoID Generator, IPv4 CIDR Subnet Calculator, HMAC-SHA256/512 Generator, RSA/ECDSA PEM Key Pair Generator, TOTP 2FA Authenticator with QR, CyberChef-style Data Recipe Workbench, Cipher & Morse Converter, and Hex Dump & Magic-Byte Inspector.
+- **Core Text, Encoding, Math, CSV, Time, SEO & Networking (200+ tools):** Word/Character Counter, Case/Sort/Diff/ASCII/Binary, Base64/URL/Hex/Unicode, Scientific/Matrix/BigInt/Stats Calculators, 16 Unit Converters, RFC 4180 CSV Tools, Clocks/Timers/Time Zones, and SSRF-hardened DNS/SSL/HTTP Diagnostics.
+
+> 📋 See [`TOOLS_DOCUMENTATION.md`](TOOLS_DOCUMENTATION.md) for the complete 227-tool registry, endpoints, licensing, and Android Kotlin/Compose compatibility matrix.
+
 ---
 
 ## ⚙️ Architecture & Tech Stack
@@ -78,8 +88,8 @@ graph TD
     Backend --> Uploads[(Local / App Storage)]
 ```
 
-- **Frontend:** Next.js 14 (App Router), React 18, Tailwind CSS, Google Drive & Dropbox Picker API Integration.
-- **Backend:** FastAPI, Uvicorn, Python 3.10+, PyMuPDF, Pillow, rembg, pdf2docx, py7zr, Playwright.
+- **Frontend:** Next.js 16 (App Router), React 18, Tailwind CSS, `pdf-lib`, `pdfjs-dist`, `signature_pad`, `vanilla-jsoneditor`, `jsonrepair`, `ajv`, `js-yaml`, `smol-toml`, `qrcode`, `jsqr`, `jsbarcode`, `@zxing/browser`, `docx`, `html2pdf.js`.
+- **Backend:** FastAPI, Uvicorn, Python 3.10+, `pypdf`, `reportlab`, `PyMuPDF`, `Pillow`, `pyzipper`, `py7zr`, `httpx[http2]`, `dnspython`, `rembg`, `pdf2docx`, `Playwright`.
 - **Storage:** Self-contained file handling with local temporary upload lifecycle management.
 
 ---
@@ -206,13 +216,18 @@ All-Tolls/
 │   ├── app/
 │   │   ├── routes/              # Modular API endpoints
 │   │   │   ├── archives.py      # ZIP/RAR conversion handlers
+│   │   │   ├── archives_advanced.py # AES-256 ZIP creator, viewer, universal converter
 │   │   │   ├── convert.py       # PDF to Word route handlers
 │   │   │   ├── feedback.py      # Feedback submission endpoint
 │   │   │   ├── html_pdf.py      # HTML to PDF rendering engine
-│   │   │   ├── images.py        # Image processing & AI background removal
+│   │   │   ├── images.py        # Image processing, EXIF strip, ICO/AVIF & rembg
 │   │   │   ├── office.py        # Office document to PDF engine
-│   │   │   ├── pdf_convert.py   # PDF image conversions & OCR
-│   │   │   └── pdf_ops.py       # PDF merge, split, remove, compress, security
+│   │   │   ├── pdf_advanced.py  # Rotate, reorder, extract, numbers, watermark, metadata, compare, PNG
+│   │   │   ├── pdf_convert.py   # PDF image conversions & text extraction
+│   │   │   ├── pdf_editor.py    # Redact, sanitize, crop, N-up, booklet, overlay, extract-images, resize, grayscale, inspector
+│   │   │   ├── pdf_ops.py       # PDF merge, split, remove, compress, security
+│   │   │   └── seo_net.py       # SSRF-hardened SEO, DNS, SSL, and HTTP diagnostics
+│   │   ├── security.py          # SSRF IP/URL validator, safe redirect fetcher & rate limiter
 │   │   ├── utils.py             # File saving & parameter cleaning utilities
 │   │   └── main.py              # FastAPI app initialization & CORS middleware
 │   ├── requirements.txt         # Python package requirements
@@ -221,11 +236,17 @@ All-Tolls/
 ├── frontend/
 │   ├── src/
 │   │   ├── app/                 # Next.js App Router pages
-│   │   │   ├── ats-score/       # ATS resume analysis UI
-│   │   │   ├── convert/         # Tool pages (Split, Resizer, Password, etc.)
-│   │   │   └── resume-builder/  # Interactive resume builder
-│   │   ├── components/          # Reusable React components
-│   │   └── lib/                 # Client utilities & Drive pickers
+│   │   │   ├── all-tools/       # Searchable 265-tool directory
+│   │   │   ├── ats-score/       # ATS resume analysis & OpenResume parser UI
+│   │   │   ├── convert/         # PDF Editor, Stirling-PDF, Image, and Archive tool pages
+│   │   │   ├── tools/           # 190+ client-side, JSONEditor, IT-Tools & diagnostic tool routes
+│   │   │   └── resume-builder/  # Interactive resume builder with PDF/JSON import & styling
+│   │   ├── components/
+│   │   │   ├── tools/           # Reusable workspace & category tool clients
+│   │   │   └── ...              # Shared layout, search, upload, and resume components
+│   │   └── lib/
+│   │       ├── tools/           # Pure-JS tool logic engines (shared with future Android logic)
+│   │       └── tools.js         # Master 265-tool registry
 │   ├── tailwind.config.js       # Tailwind CSS configuration
 │   └── package.json             # Node.js dependencies
 │

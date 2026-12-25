@@ -17,14 +17,16 @@ UPLOAD_DIR = "uploads"
 
 
 def get_soffice_path():
-    """Find LibreOffice executable path."""
+    """Find LibreOffice executable path (prefer soffice.com console wrapper on Windows)."""
     env_path = os.getenv("SOFFICE_PATH")
     if env_path and os.path.exists(env_path):
         return env_path
 
     if platform.system() == "Windows":
         possible_paths = [
+            r"C:\Program Files\LibreOffice\program\soffice.com",
             r"C:\Program Files\LibreOffice\program\soffice.exe",
+            r"C:\Program Files (x86)\LibreOffice\program\soffice.com",
             r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
             r"C:\Program Files\LibreOffice 7\program\soffice.exe",
             r"C:\Program Files\LibreOffice 6\program\soffice.exe",
@@ -39,7 +41,7 @@ def get_soffice_path():
 
 
 def _convert_to_pdf_via_libreoffice(input_path: str) -> str:
-    """Run LibreOffice headless to convert to PDF. Returns output PDF path."""
+    """Run LibreOffice headless to convert to PDF with isolated profile dir."""
     soffice = get_soffice_path()
     if not soffice:
         raise HTTPException(
@@ -52,18 +54,27 @@ def _convert_to_pdf_via_libreoffice(input_path: str) -> str:
         )
 
     out_dir = os.path.abspath(UPLOAD_DIR)
-    result = subprocess.run(
-        [
-            soffice,
-            "--headless",
-            "--convert-to", "pdf",
-            "--outdir", out_dir,
-            os.path.abspath(input_path),
-        ],
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
+    profile_dir = os.path.abspath(os.path.join(UPLOAD_DIR, f"lo_prof_{uuid.uuid4().hex[:8]}"))
+    os.makedirs(profile_dir, exist_ok=True)
+    profile_uri = "file:///" + profile_dir.replace("\\", "/")
+
+    try:
+        result = subprocess.run(
+            [
+                soffice,
+                "--headless",
+                "--norestore",
+                f"-env:UserInstallation={profile_uri}",
+                "--convert-to", "pdf",
+                "--outdir", out_dir,
+                os.path.abspath(input_path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    finally:
+        shutil.rmtree(profile_dir, ignore_errors=True)
 
     if result.returncode != 0:
         raise HTTPException(
